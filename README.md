@@ -1,34 +1,29 @@
-# GBA Platformer (Prueba)
+# GBA Platformer (prueba)
 
 Juego de plataformas simple para Game Boy Advance.
 
 ## Controles
-- **D-Pad** : Mover izquierda / derecha
-- **A** : Saltar
+- **D-Pad**: Mover izquierda / derecha
+- **A**: Saltar
 
 ## Características
-- Gravedad y colisión básica con tiles
-- Cámara que sigue al jugador
-- Nivel de prueba con plataformas
-- Sprite placeholder del personaje (fácil de reemplazar)
+- Física básica (gravedad + salto)
+- Plataformas
+- Personaje con animación simple de caminar
+- Dibujado en Mode 3 (pixel a pixel) para máxima compatibilidad
 
 ## Compilar
-
-Necesitas **devkitARM** + **libgba**:
+Necesitas `arm-none-eabi-gcc`:
 
 ```bash
 make
 ```
 
-O con el workflow de GitHub Actions (ya configurado) se genera el `.gba` automáticamente en Releases.
-
-## Estructura
-```
-src/main.c     → código del juego
-Makefile       → compilación
-.github/workflows/build.yml → CI que compila y sube a Releases
-```
+El archivo resultante estará en `build/platformer.gba`.
 
 ## Notas
-Los sprites actuales son placeholders dibujados en Mode 3 (bitmap).  
-Más adelante se pueden cambiar a tiles + OBJ reales para mejor rendimiento y animaciones.
+- Los "sprites" actuales son rectángulos de colores (placeholders).
+- Cuando se puedan generar imágenes de nuevo, se pueden reemplazar por sprites reales de 16x16 / 32x32.
+- Estructura lista para expandir con tiles, más niveles, enemigos, etc.
+
+Hecho como prueba para el repo.
