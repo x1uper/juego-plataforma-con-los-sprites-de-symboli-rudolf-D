@@ -2,9 +2,9 @@
 #include "level.h"
 
 #define GRAVITY      1
-#define JUMP_FORCE  -8
+#define JUMP_FORCE  -9
 #define MOVE_SPEED   2
-#define MAX_FALL    6
+#define MAX_FALL     6
 
 void player_init(Player *p) {
     p->x = 40;
@@ -14,9 +14,22 @@ void player_init(Player *p) {
     p->on_ground = 0;
     p->facing = 0;
     p->anim_frame = 0;
+    p->anim_timer = 0;
+    p->state = ANIM_IDLE;
+    p->dead = 0;
 }
 
 void player_update(Player *p) {
+    if(p->dead) {
+        p->state = ANIM_DIE;
+        p->anim_timer++;
+        if(p->anim_timer > 4) {
+            p->anim_timer = 0;
+            if(p->anim_frame < 6) p->anim_frame++;
+        }
+        return;
+    }
+
     // Input
     p->vx = 0;
     if(KEY_DOWN_NOW(KEY_LEFT)) {
@@ -32,6 +45,7 @@ void player_update(Player *p) {
     if(KEY_DOWN_NOW(KEY_A) && p->on_ground) {
         p->vy = JUMP_FORCE;
         p->on_ground = 0;
+        p->state = ANIM_JUMP;
     }
     
     // Apply gravity
@@ -40,15 +54,13 @@ void player_update(Player *p) {
     
     // Move X
     p->x += p->vx;
-    
-    // Simple bounds
     if(p->x < 0) p->x = 0;
-    if(p->x > SCREEN_WIDTH - 16) p->x = SCREEN_WIDTH - 16;
+    if(p->x > SCREEN_WIDTH - 32) p->x = SCREEN_WIDTH - 32;
     
-    // Move Y + collision with ground
+    // Move Y
     p->y += p->vy;
     
-    // Ground collision (simple floor at y=120)
+    // Ground collision
     if(p->y >= 120) {
         p->y = 120;
         p->vy = 0;
@@ -57,46 +69,65 @@ void player_update(Player *p) {
         p->on_ground = 0;
     }
     
-    // Platform collisions (very simple)
-    // Check against level platforms
+    // Platform collisions
     for(int i = 0; i < LEVEL_NUM_PLATFORMS; i++) {
         Platform *plat = &level_platforms[i];
-        if(p->vy >= 0 && // falling
-           p->x + 12 > plat->x && p->x < plat->x + plat->w &&
-           p->y + 16 >= plat->y && p->y + 16 <= plat->y + 4) {
-            p->y = plat->y - 16;
+        if(p->vy >= 0 &&
+           p->x + 24 > plat->x && p->x + 8 < plat->x + plat->w &&
+           p->y + 32 >= plat->y && p->y + 32 <= plat->y + 6) {
+            p->y = plat->y - 32;
             p->vy = 0;
             p->on_ground = 1;
         }
     }
     
-    // Animation
-    if(p->vx != 0) {
-        p->anim_frame++;
+    // Animation state machine
+    if(!p->on_ground) {
+        if(p->vy < 0) p->state = ANIM_JUMP;
+        else p->state = ANIM_FALL;
+    } else if(p->vx != 0) {
+        p->state = ANIM_RUN;
     } else {
-        p->anim_frame = 0;
+        p->state = ANIM_IDLE;
+    }
+    
+    // Advance frames
+    p->anim_timer++;
+    int speed = (p->state == ANIM_RUN) ? 3 : 6;
+    if(p->anim_timer >= speed) {
+        p->anim_timer = 0;
+        p->anim_frame++;
+        
+        // Loop lengths (approximate, adjust after seeing the sheet)
+        if(p->state == ANIM_RUN && p->anim_frame > 6) p->anim_frame = 0;
+        if(p->state == ANIM_IDLE && p->anim_frame > 3) p->anim_frame = 0;
+        if(p->state == ANIM_JUMP || p->state == ANIM_FALL) p->anim_frame = 0;
     }
 }
 
 void player_draw(Player *p) {
-    // Simple 16x16 rectangle as player (placeholder for sprite)
-    // Body
-    u16 color = RGB15(31, 20, 10); // brownish (horse girl vibe)
-    draw_rect(p->x, p->y, 12, 14, color);
+    // Placeholder until full sprite data is integrated
+    // Body color changes slightly by state
+    u16 body = RGB15(31, 20, 10);
+    if(p->state == ANIM_DIE) body = RGB15(20, 8, 8);
     
-    // Head
-    draw_rect(p->x + 2, p->y - 6, 8, 8, RGB15(31, 26, 20));
+    // Simple chibi body (will be replaced by blit_frame)
+    draw_rect(p->x + 8, p->y + 8, 16, 20, body);
+    draw_rect(p->x + 10, p->y, 12, 12, RGB15(31, 26, 20)); // head
     
     // Eyes
-    plot(p->x + 4, p->y - 3, RGB15(0,0,0));
-    plot(p->x + 7, p->y - 3, RGB15(0,0,0));
+    if(p->state != ANIM_DIE) {
+        plot(p->x + 13, p->y + 4, RGB15(0,0,0));
+        plot(p->x + 18, p->y + 4, RGB15(0,0,0));
+    }
     
-    // Simple legs indication
-    if((p->anim_frame / 4) % 2 == 0) {
-        draw_rect(p->x + 2, p->y + 14, 3, 4, RGB15(10,10,20));
-        draw_rect(p->x + 7, p->y + 14, 3, 4, RGB15(10,10,20));
+    // Legs animation
+    if(p->state == ANIM_RUN) {
+        int offset = (p->anim_frame % 2) ? 2 : -2;
+        draw_rect(p->x + 10 + offset, p->y + 28, 4, 6, RGB15(10,10,20));
+        draw_rect(p->x + 18 - offset, p->y + 28, 4, 6, RGB15(10,10,20));
     } else {
-        draw_rect(p->x + 1, p->y + 14, 3, 4, RGB15(10,10,20));
-        draw_rect(p->x + 8, p->y + 14, 3, 4, RGB15(10,10,20));
+        draw_rect(p->x + 12, p->y + 28, 4, 6, RGB15(10,10,20));
+        draw_rect(p->x + 18, p->y + 28, 4, 6, RGB15(10,10,20));
     }
 }
