@@ -1,63 +1,37 @@
-name: Build GBA
+name: Build GBA Platformer
 
 on:
   push:
     branches: [ main ]
   workflow_dispatch:
 
-permissions:
-  contents: write
-
 jobs:
   build:
     runs-on: ubuntu-latest
-    container: devkitpro/devkitarm:latest
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Install ARM toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-none-eabi binutils-arm-none-eabi
+
       - name: Build
         run: |
-          echo "DEVKITARM=$DEVKITARM"
-          export PATH=$DEVKITARM/bin:$PATH
-          # Try to build
-          make || {
-            echo "Makefile failed, trying direct compile..."
-            arm-none-eabi-gcc -mthumb -mthumb-interwork -mcpu=arm7tdmi -O2 \
-              -I$DEVKITPRO/libgba/include \
-              -c src/main.c -o main.o || true
-            ls -la
-          }
-          ls -la *.gba *.elf 2>/dev/null || echo "No ROM generated yet"
+          mkdir -p build
+          arm-none-eabi-gcc -mthumb -mthumb-interwork -O2 -Iinclude -c src/crt0.c -o build/crt0.o
+          arm-none-eabi-gcc -mthumb -mthumb-interwork -O2 -Iinclude -c src/main.c -o build/main.o
+          arm-none-eabi-gcc -mthumb -mthumb-interwork -O2 -Iinclude -c src/player.c -o build/player.o
+          arm-none-eabi-gcc -mthumb -mthumb-interwork -O2 -Iinclude -c src/level.c -o build/level.o
+          arm-none-eabi-gcc -mthumb -mthumb-interwork -nostdlib -Ttext=0x08000000 \
+            build/crt0.o build/main.o build/player.o build/level.o -o build/platformer.elf
+          arm-none-eabi-objcopy -O binary build/platformer.elf build/platformer.gba
+          ls -la build/
+          arm-none-eabi-size build/platformer.elf || true
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: platformer-gba
-          path: |
-            *.gba
-            *.elf
-            src/
-            Makefile
-            README.md
-
-      - name: Release
-        if: github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v0.1-${{ github.run_number }}
-          name: GBA Platformer build ${{ github.run_number }}
-          body: |
-            Build automático del platformer GBA.
-            
-            **Controles**
-            - D-Pad: mover
-            - A: saltar
-            
-            Si no hay archivo .gba es porque el toolchain necesita ajustes.
-            El código fuente está completo en el repositorio.
-          files: "*.gba"
-          generate_release_notes: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          path: build/platformer.gba
