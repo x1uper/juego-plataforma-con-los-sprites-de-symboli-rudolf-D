@@ -1,29 +1,31 @@
-# GBA Platformer (prueba)
+# GBA Platformer - Oguri Cap
 
-Juego de plataformas simple para Game Boy Advance.
+Juego de plataformas simple para Game Boy Advance con sprites de Oguri Cap.
 
 ## Controles
-- **D-Pad**: Mover izquierda / derecha
+- **D-Pad**: Mover
 - **A**: Saltar
 
-## Características
-- Física básica (gravedad + salto)
-- Plataformas
-- Personaje con animación simple de caminar
-- Dibujado en Mode 3 (pixel a pixel) para máxima compatibilidad
+## Estado actual
+- Física básica (gravedad, salto, plataformas)
+- Máquina de estados de animación: Idle / Run / Jump / Fall / Die
+- Sprites de Oguri Cap preparados (hoja 224x128, frames 32x32)
+
+Los sprites reales aún se dibujan como placeholders (rectángulos) porque el array completo de píxeles es grande. La lógica de animación ya está lista para cuando se integren los frames.
+
+## Animaciones detectadas de la hoja
+| Fila | Frames | Animación |
+|------|--------|-----------|
+| 0 | 0-6 | Run |
+| 1 | 7-13 | Idle |
+| 2 | 14-20 | Jump / Fall |
+| 3 | 21-27 | Die |
 
 ## Compilar
-Necesitas `arm-none-eabi-gcc`:
+El workflow de GitHub Actions compila automáticamente.
+También puedes compilar localmente con `arm-none-eabi-gcc`.
 
-```bash
-make
-```
-
-El archivo resultante estará en `build/platformer.gba`.
-
-## Notas
-- Los "sprites" actuales son rectángulos de colores (placeholders).
-- Cuando se puedan generar imágenes de nuevo, se pueden reemplazar por sprites reales de 16x16 / 32x32.
-- Estructura lista para expandir con tiles, más niveles, enemigos, etc.
-
-Hecho como prueba para el repo.
+## Próximos pasos
+1. Integrar los datos de píxeles reales de los 32x32 frames
+2. Cambiar a Mode 0 + sprites nativos de GBA (mejor rendimiento)
+3. Añadir más animaciones cuando lleguen (golpe, etc.)
