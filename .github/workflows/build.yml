@@ -1,4 +1,4 @@
-name: Build GBA Platformer
+name: Build GBA
 
 on:
   push:
@@ -12,50 +12,38 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Install ARM toolchain
+      - name: Install toolchain
         run: |
           sudo apt-get update
           sudo apt-get install -y gcc-arm-none-eabi binutils-arm-none-eabi
 
-      - name: Build
+      - name: Compile
         run: |
           mkdir -p build
-          arm-none-eabi-gcc -mthumb -mthumb-interwork -O2 -Iinclude -c src/crt0.c -o build/crt0.o || true
-          arm-none-eabi-gcc -mthumb -mthumb-interwork -O2 -Iinclude -c src/main.c -o build/main.o
-          arm-none-eabi-gcc -mthumb -mthumb-interwork -O2 -Iinclude -c src/player.c -o build/player.o
-          arm-none-eabi-gcc -mthumb -mthumb-interwork -O2 -Iinclude -c src/level.c -o build/level.o
-          # Link
-          arm-none-eabi-gcc -mthumb -mthumb-interwork -nostdlib -Ttext=0x08000000 \
-            build/crt0.o build/main.o build/player.o build/level.o -o build/platformer.elf 2>/dev/null || \
-          arm-none-eabi-gcc -mthumb -mthumb-interwork -nostdlib \
-            build/main.o build/player.o build/level.o -o build/platformer.elf
+          arm-none-eabi-gcc -mthumb -mthumb-interwork -O2 -nostdlib -ffreestanding \
+            -Iinclude -Wl,-Ttext=0x08000000 \
+            src/main.c -o build/platformer.elf
           arm-none-eabi-objcopy -O binary build/platformer.elf build/platformer.gba
           ls -la build/
-          arm-none-eabi-size build/platformer.elf || true
-          echo "Build finished"
+          wc -c build/platformer.gba
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: platformer-gba
           path: build/platformer.gba
-          if-no-files-found: warn
 
       - name: Create Release
         uses: softprops/action-gh-release@v2
-        if: github.ref == 'refs/heads/main'
         with:
-          tag_name: v0.1.${{ github.run_number }}
-          name: Platformer v0.1.${{ github.run_number }}
+          tag_name: build-${{ github.run_number }}
+          name: Platformer build ${{ github.run_number }}
           body: |
-            GBA Platformer (Oguri Cap sprites placeholder)
-            - Controls: D-Pad move, A jump
-            - Built automatically by GitHub Actions
+            GBA Platformer (placeholder sprites)
+            Controles: D-Pad mover, A saltar
           files: build/platformer.gba
-          draft: false
           prerelease: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
